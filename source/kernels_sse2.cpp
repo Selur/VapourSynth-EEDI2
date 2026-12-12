@@ -1,0 +1,8 @@
+// Kernels for one instruction set; meson.build passes the compiler flags.
+#define EEDI2_SIMD_SSE2
+#define EEDI2_SCALAR_NS scalar_sse2
+#include "kernels_impl.hpp"
+
+namespace eedi2 {
+const Kernels kernels_sse2 = makeSimdKernels();
+}

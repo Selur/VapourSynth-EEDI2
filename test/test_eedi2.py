@@ -70,8 +70,24 @@ for fmt in (vs.YUV420P8, vs.YUV422P10, vs.YUV444P16, vs.GRAY8, vs.GRAY12):
         check(out.height == h, f'map={m} height {fmt.name}')
         out.get_frame(0)
 
+# Every instruction set this CPU offers gives the same output as the C code.
+for fmt in (vs.YUV420P8, vs.YUV422P10, vs.GRAY16):
+    src = noise_clip(fmt)
+    for args in (dict(field=1, pp=3), dict(field=2, pp=2, maxd=29, nt=0), dict(field=0, map=2), dict(field=1, map=3)):
+        ref = core.eedi2.EEDI2(src, opt=0, **args)
+        for opt in range(1, 6):
+            try:
+                out = core.eedi2.EEDI2(src, opt=opt, **args)
+            except vs.Error:
+                continue
+            for n in range(FRAMES):
+                a, b = out.get_frame(n), ref.get_frame(n)
+                for p in range(a.format.num_planes):
+                    check(np.array_equal(np.asarray(a[p]), np.asarray(b[p])), f'opt={opt} {fmt.name} {args} frame {n} plane {p}')
+
 expect_error(lambda: core.eedi2.EEDI2(core.std.BlankClip(format=vs.GRAYS), field=1).get_frame(0), 'float input must fail')
 expect_error(lambda: core.eedi2.EEDI2(core.std.BlankClip(format=vs.YUV420P8), field=4).get_frame(0), 'field=4 must fail')
 expect_error(lambda: core.eedi2.EEDI2(core.std.BlankClip(format=vs.YUV420P8), field=1, maxd=30).get_frame(0), 'maxd=30 must fail')
+expect_error(lambda: core.eedi2.EEDI2(core.std.BlankClip(format=vs.YUV420P8), field=1, opt=6).get_frame(0), 'opt=6 must fail')
 
 print('All EEDI2 tests passed')

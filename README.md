@@ -5,13 +5,13 @@ EEDI2 resizes an image by 2x in the vertical direction by copying the existing i
 
 Ported from AviSynth plugin http://bengal.missouri.edu/~kes25c/
 
-This version uses the VapourSynth API 4 (VapourSynth R55 or newer).
+One library serves VapourSynth (API 4, R55 or newer) and AviSynth+ (3.6 or newer). SSE2, SSE4.1, AVX, AVX2 (x86) and NEON (arm64) code paths are picked at runtime; every path gives the same output as the C code.
 
 
 Usage
 =====
 
-    core.eedi2.EEDI2(clip clip, int field[, int mthresh=10, int lthresh=20, int vthresh=20, int estr=2, int dstr=4, int maxd=24, int map=0, int nt=50, int pp=1])
+    core.eedi2.EEDI2(clip clip, int field[, int mthresh=10, int lthresh=20, int vthresh=20, int estr=2, int dstr=4, int maxd=24, int map=0, int nt=50, int pp=1, int opt=-1])
 
 * clip: Clip to process. Any planar format with integer sample type of 8-16 bit depth is supported.
 
@@ -41,6 +41,36 @@ Usage
   * 2 = check for junctions and corners
   * 3 = do both 1 and 2
 
+* opt: Instruction set. An error is raised if the CPU or the build lacks the one requested.
+  * -1 = best available (default)
+  * 0 = C
+  * 1 = SSE2
+  * 2 = SSE4.1
+  * 3 = AVX
+  * 4 = AVX2
+  * 5 = NEON
+
+
+AviSynth+
+=========
+
+    EEDI2(clip, int mthresh=10, int lthresh=20, int vthresh=20, int estr=2, int dstr=4, int maxd=24, int field=-1, int map=0, int nt=50, int pp=1, int opt=-1)
+
+* The argument list is that of the original AviSynth plugin, plus `opt`, so existing scripts keep working.
+* field takes two more values than in VapourSynth, both using the clip's parity (`AssumeTFF()`/`AssumeBFF()`):
+  * -2 = alternates each frame, starts with the field given by the parity (top field first: 3, else 2)
+  * -1 = the field given by the parity (top field first: 1, else 0), the default
+* Input: planar 8-16 bit integer Y, YUV and RGB, with or without alpha; the alpha plane is processed like the luma plane. YUY2 is rejected: convert it with `ConvertToYV16()` first.
+* With map=0 and map=3 the output is frame based, as in the original plugin.
+* The output is identical to the VapourSynth interface for the same input. The filter is `MT_NICE_FILTER`.
+
+```
+LWLibavVideoSource("interlaced.mkv")
+AssumeTFF()
+SeparateFields()
+EEDI2(field=-2)
+```
+
 
 Compilation
 ===========
@@ -50,7 +80,9 @@ meson setup build
 ninja -C build
 ```
 
-If no system VapourSynth development files are found, the vendored API 4 headers in `include/vapoursynth` are used.
+If no system VapourSynth development files are found, the vendored API 4 headers in `include/vapoursynth` are used; the AviSynth+ headers are vendored in `include/avisynth`. On Windows, `build.bat` builds `build\eedi2.dll` with clang-cl or MSVC and a static runtime.
+
+`build/kernel_test` (also run by `meson test`) compares every instruction set this CPU offers with the C code on synthetic planes; `kernel_test --bench` times them.
 
 
 Installation
@@ -63,3 +95,5 @@ Every push builds Python wheels for Windows x64, Linux x86_64 and macOS arm64 (s
 ```
 pip install vapoursynth_eedi2-*.whl
 ```
+
+For other VapourSynth installs (installer, system package) and for AviSynth+, copy the library from the `EEDI2-<version>-<platform>.zip` archive of the release into the plugin folder (or load it with `LoadPlugin`).
