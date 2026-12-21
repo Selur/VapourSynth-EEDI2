@@ -304,6 +304,6 @@ static void blurSqrt2C(const int * src, int * tmp, int * dst, int width, int hei
     scalar::gaussianBlurSqrt2(src, tmp, dst, width, height);
 }
 
-const Kernels kernels_c = { scalar::scalarStages<uint8_t>(), scalar::scalarStages<uint16_t>(), blurSqrt2C };
+extern constexpr Kernels kernels_c = { scalar::scalarStages<uint8_t>(), scalar::scalarStages<uint16_t>(), blurSqrt2C };
 
 }

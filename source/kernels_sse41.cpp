@@ -4,5 +4,5 @@
 #include "kernels_impl.hpp"
 
 namespace eedi2 {
-const Kernels kernels_sse41 = makeSimdKernels();
+extern constexpr Kernels kernels_sse41 = makeSimdKernels();
 }

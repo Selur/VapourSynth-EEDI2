@@ -1082,7 +1082,7 @@ void postProcessCorner(const Ctx<T> & c, Plane<const T> msk, Plane<T> dst, const
 }
 
 template<typename T>
-StageTable<T> simdStages() noexcept {
+constexpr StageTable<T> simdStages() noexcept {
     StageTable<T> t = sc::scalarStages<T>();
     t.buildEdgeMask = buildEdgeMask<T>;
     t.erode = erode<T>;
@@ -1104,7 +1104,7 @@ StageTable<T> simdStages() noexcept {
     return t;
 }
 
-Kernels makeSimdKernels() {
+constexpr Kernels makeSimdKernels() {
     return Kernels{ simdStages<uint8_t>(), simdStages<uint16_t>(), gaussianBlurSqrt2 };
 }
 

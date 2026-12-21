@@ -1143,8 +1143,8 @@ void postProcessCorner(const Ctx<T> & c, Plane<const T> msk, Plane<T> dst, const
 }
 
 template<typename T>
-inline StageTable<T> scalarStages() noexcept {
-    StageTable<T> t;
+constexpr StageTable<T> scalarStages() noexcept {
+    StageTable<T> t{};
     t.buildEdgeMask = buildEdgeMask<T>;
     t.erode = erode<T>;
     t.dilate = dilate<T>;

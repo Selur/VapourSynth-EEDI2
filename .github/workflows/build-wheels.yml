@@ -69,6 +69,18 @@ jobs:
           ls plugin
           (cd plugin && python -m zipfile -c "../EEDI2-${version}-${{ matrix.platform }}.zip" *)
 
+      # Kernel tables must be constant-initialized: a load-time initializer in a -mavx2 file
+      # runs before the CPU check and crashes older CPUs.
+      - name: Check for load-time initializers in kernel files
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          syms=$(readelf -sW plugin/libeedi2.so)
+          grep -q 'kernels_avx2.cpp' <<< "$syms" || { echo "no symbol table, cannot check"; exit 1; }
+          if grep '_GLOBAL__sub_I_kernels_' <<< "$syms"; then
+            echo "kernel files have dynamic initializers"; exit 1
+          fi
+
       - uses: actions/upload-artifact@v7
         with:
           name: wheel-${{ matrix.os }}
