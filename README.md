@@ -8,6 +8,31 @@ Ported from AviSynth plugin http://bengal.missouri.edu/~kes25c/
 One library serves VapourSynth (API 4, R55 or newer) and AviSynth+ (3.6 or newer). SSE2, SSE4.1, AVX, AVX2 (x86) and NEON (arm64) code paths are picked at runtime; every path gives the same output as the C code.
 
 
+How it works
+============
+
+Dotted lines show which parameter controls which step. `map` 1, 2 and 3 stop at the step named in the chart and show its result.
+
+```mermaid
+flowchart TD
+    IN["Input: every other line<br/>of the output"] --> EDGE["Build the edge map"]
+    EDGE --> CLEAN["Clean the edge map<br/>(map=1)"]
+    CLEAN --> DIR["Find the edge directions"]
+    DIR --> FILT["Filter and extend<br/>the directions (map=2)"]
+    FILT --> UP["Double the height of image,<br/>edge map and directions"]
+    UP --> FILL["Fill in the directions of<br/>the missing lines (map=3)"]
+    FILL --> INT["Interpolate the missing lines<br/>along the directions"]
+    INT --> PP["Replace problem areas with<br/>vertical interpolation"]
+
+    P1(["mthresh, lthresh, vthresh"]) -.-> EDGE
+    P2(["estr, dstr"]) -.-> CLEAN
+    P3(["maxd"]) -.-> DIR
+    P4(["nt"]) -.-> DIR
+    P4 -.-> INT
+    P5(["field"]) -.-> UP
+    P6(["pp"]) -.-> PP
+```
+
 Usage
 =====
 
